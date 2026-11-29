@@ -563,7 +563,7 @@
     $('howH').textContent = T.howH; $('howLead').textContent = T.howLead; $('bHowClose').textContent = T.back
     $('howFoot').textContent = T.howFoot; $('lPrivacy').textContent = T.privacy
     $('tabB').textContent = T.tabBase; $('tabA').textContent = T.tabAdv
-    $('bSave').textContent = T.save; $('bPost').textContent = T.post; $('bEndSave').textContent = T.save; $('bEndPost').textContent = T.post
+    $('bPost').setAttribute('aria-label', T.post); $('bEndPost').setAttribute('aria-label', T.post)
     $('bAgain').textContent = T.again
     if (world) { $('capT').textContent = T.names[lvIdx]; $('tutorT').textContent = coarse ? T.tutor : T.tutorPc }
     const ul = $('howList'); ul.textContent = ''
@@ -864,9 +864,7 @@
     if (world.state === 'clear') { if (lvIdx === LV.length - 1) openEnd(); else load(lvIdx + 1) }
     else load(lvIdx)
   }
-  $('bSave').onclick = () => { click(); saveCanvas(shareImage(world.state === 'clear'), `rope-rescue-${lvIdx + 1}.png`); if (window.TM) TM.share('save') }
   $('bPost').onclick = () => { if (window.TM) TM.share('x') }
-  $('bEndSave').onclick = () => { click(); saveCanvas($('endCv'), 'rope-rescue-all.png'); if (window.TM) TM.share('save') }
   $('bEndPost').onclick = () => { if (window.TM) TM.share('x') }
   $('bAgain').onclick = () => { click(); show('play'); load(0) }
   $('bMute').onclick = () => { audioStart(); muted = !muted; store.set('roper_mute', muted); Snd.setMute(muted); $('bMute').classList.toggle('on', muted) }

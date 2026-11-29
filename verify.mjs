@@ -235,12 +235,11 @@ await t('失敗の語りは最初が「練習では、うまくいっていま�
   const n = await q.evaluate(() => document.getElementById('narr').textContent); await q.close()
   expect(n === '練習では、うまくいっていました。', n)
 })
-await t('画像で保存・Xでポスト（失敗の画面）', async () => {
+await t('Xでポスト（失敗の画面）', async () => {
   await playLevel(p, 0, [['B', 0.5]], 'mouse')
-  const dl = p.waitForEvent('download', { timeout: 5000 })
-  await tap(p, '#bSave'); const d = await dl
+  expect(!(await p.$('#bSave')) && !(await p.$('#bEndSave')), 'save buttons removed')
   const href = await p.evaluate(() => document.getElementById('bPost').href)
-  expect(/rope-rescue-1\.png/.test(d.suggestedFilename()) && /x\.com\/intent\/post/.test(href) && /tom3games\.github\.io%2Frope-rescue/.test(href), d.suggestedFilename() + ' ' + href)
+  expect(/x\.com\/intent\/post/.test(href) && /tom3games\.github\.io%2Frope-rescue/.test(href), href)
 })
 await t('まれな変化（ネクタイの魔物）でも落ちない', async () => {
   await p.evaluate(() => { roper.load(4, { variant: { tie: true } }); roper.dbg.pause(true); roper.dbg.settleView() })
