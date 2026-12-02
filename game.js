@@ -10,7 +10,20 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} },
   }
-  let lang = store.get('roper_lang', null) || ((navigator.language || 'ja').indexOf('ja') === 0 ? 'ja' : 'en')
+  // 言語: ?lang=ko などで固定して開ける。無ければ保存値、無ければ端末の言語（2026-12-02 韓国語版）
+  const LANGS = ['ja', 'en', 'ko'], LANG_LABEL = { ja: 'JA', en: 'EN', ko: '한국' }
+  let lang = (q => LANGS.includes(q) ? q : LANGS.includes(store.get('roper_lang', null)) ? store.get('roper_lang', null) : (n => n.indexOf('ja') === 0 ? 'ja' : n.indexOf('ko') === 0 ? 'ko' : 'en')(navigator.language || 'ja'))((new URLSearchParams(location.search).get('lang') || '').slice(0, 2))
+  // 言語: ボタンで3つの一覧を開いて選ぶ。外を押すと閉じ、その1回は下に通さない（2026-12-02）
+  const LANG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;flex:none;vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>'
+  function langMenu(open) { const m = document.getElementById('langMenu'), b = document.getElementById('bLang'); m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (!open) return; const r = b.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth; let top = r.bottom + 6; if (top + mh > innerHeight - 4) top = Math.max(4, r.top - mh - 6); m.style.top = Math.round(top) + 'px'; if (r.right - mw < 4) { m.style.left = Math.round(Math.max(4, r.left)) + 'px'; m.style.right = 'auto' } else { m.style.right = Math.max(4, Math.round(innerWidth - r.right)) + 'px'; m.style.left = 'auto' } }
+  function langButton() { document.getElementById('bLang').innerHTML = LANG_ICON + LANG_LABEL[lang]; document.querySelectorAll('#langMenu [data-l]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang))) }
+  function bindLangMenu(pick) {
+    document.getElementById('bLang').addEventListener('click', e => { e.stopPropagation(); langMenu(document.getElementById('langMenu').hidden) })
+    document.querySelectorAll('#langMenu [data-l]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); langMenu(false); pick(b.dataset.l) }))
+    const shut = e => { const m = document.getElementById('langMenu'); if (m.hidden || e.target.closest('#langMenu,#bLang')) return; if (e.type === 'click') langMenu(false); e.preventDefault(); e.stopPropagation() }
+    for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click']) document.addEventListener(ev, shut, { capture: true, passive: false })
+  }
+
   let T = TXT[lang]
   const coarse = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window
 
@@ -459,7 +472,7 @@
   function drawBubble(c, w) {
     if (!bubble || clock - bubble.t0 > bubble.dur) { bubble = null; return }
     const h = w.hero, fs = 12.5
-    c.save(); c.font = `${fs}px "RocknRoll One",sans-serif`
+    c.save(); c.font = `${fs}px "RocknRoll One","Black Han Sans",sans-serif`
     const tw = c.measureText(bubble.text).width, bw = tw + 16, bh = fs + 12
     const up = !!h.body && !h.dead   // ぶら下がっている時は足の下に出す
     let x = Math.max(26 + bw / 2, Math.min(E.W - 26 - bw / 2, h.x)), y = up ? h.y + 24 : h.y - 82
@@ -558,7 +571,8 @@
     T = TXT[lang]; document.documentElement.lang = lang
     $('tl1').textContent = T.title1; $('tl2').textContent = T.title2; $('tl2').style.fontSize = lang === 'en' ? 'min(10.5vw,50px)' : ''; $('tl3').textContent = T.titleSub
     $('bStart').textContent = best > 0 && best < LV.length ? T.cont : T.start
-    $('bStages').textContent = T.stages; $('bHow').setAttribute('aria-label', T.how); $('bLang').textContent = T.lang
+    $('bStages').textContent = T.stages; $('bHow').setAttribute('aria-label', T.how); langButton()
+    if (lang === 'ko' && document.fonts && document.fonts.load) ['30px "Black Han Sans"', '700 30px "Nanum Myeongjo"'].forEach(f => document.fonts.load(f, '가').catch(() => {}))
     $('stH').textContent = T.stages; $('bStBack').textContent = T.back
     $('howH').textContent = T.howH; $('howLead').textContent = T.howLead; $('bHowClose').textContent = T.back
     $('howFoot').textContent = T.howFoot; $('lPrivacy').textContent = T.privacy
@@ -650,14 +664,14 @@
     g.fillStyle = '#1e1813'; g.fillRect(0, 0, 1080, 1350)
     g.textAlign = 'center'; g.textBaseline = 'middle'
     const head = `${lvIdx + 1}. ${T.names[lvIdx]}`
-    g.font = '64px "RocknRoll One",sans-serif'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#000'; g.strokeText(head, 540, 92); g.fillStyle = '#fff'; g.fillText(head, 540, 92)
+    g.font = '64px "RocknRoll One","Black Han Sans",sans-serif'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#000'; g.strokeText(head, 540, 92); g.fillStyle = '#fff'; g.fillText(head, 540, 92)
     const s = 1.75, ox = (1080 - E.W * s) / 2, oy = 170
     g.save(); g.translate(ox, oy); g.scale(s, s); drawWorld(g, world, clock, bg && bg.c); g.restore()
-    if (ok) { g.save(); g.translate(540, 520); g.rotate(-0.14); g.font = '92px "RocknRoll One",sans-serif'; g.lineWidth = 22; g.strokeStyle = '#000'; g.strokeText(T.stampClear, 0, 0); g.fillStyle = '#ffe14a'; g.fillText(T.stampClear, 0, 0); g.restore() }
+    if (ok) { g.save(); g.translate(540, 520); g.rotate(-0.14); g.font = '92px "RocknRoll One","Black Han Sans",sans-serif'; g.lineWidth = 22; g.strokeStyle = '#000'; g.strokeText(T.stampClear, 0, 0); g.fillStyle = '#ffe14a'; g.fillText(T.stampClear, 0, 0); g.restore() }
     const line = $('narr').textContent
-    g.font = '600 44px "Shippori Mincho B1",serif'; const tw = g.measureText(line).width
+    g.font = '600 44px "Shippori Mincho B1","Nanum Myeongjo",serif'; const tw = g.measureText(line).width
     g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(540 - tw / 2 - 30, 1130, tw + 60, 84); g.fillStyle = '#fff'; g.fillText(line, 540, 1173)
-    g.font = '30px "RocknRoll One",sans-serif'; g.fillStyle = '#f2c230'; g.fillText(T.shareFoot, 540, 1270); g.fillStyle = '#a89a86'; g.font = '24px sans-serif'; g.fillText('tom3games.github.io/rope-rescue', 540, 1312)
+    g.font = '30px "RocknRoll One","Black Han Sans",sans-serif'; g.fillStyle = '#f2c230'; g.fillText(T.shareFoot, 540, 1270); g.fillStyle = '#a89a86'; g.font = '24px sans-serif'; g.fillText('tom3games.github.io/rope-rescue', 540, 1312)
     return c
   }
   function saveCanvas(c, name) {
@@ -676,8 +690,8 @@
     g.restore()
     g.save(); g.translate(540 - 180 * 4.2, 740 - 200 * 4.2); g.scale(4.2, 4.2); drawHero(g, { x: 180, y: 200, dead: false, fear: 0, joy: 1, wet: 0 }, 0.26, true); g.restore()
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'
-    g.font = '86px "RocknRoll One",sans-serif'; g.lineWidth = 20; g.strokeStyle = '#000'; g.strokeText(T.endH, 540, 230); g.fillStyle = '#ffe14a'; g.fillText(T.endH, 540, 230)
-    g.font = '600 42px "Shippori Mincho B1",serif'; const sub = T.endSub(totalFails); const tw = g.measureText(sub).width
+    g.font = '86px "RocknRoll One","Black Han Sans",sans-serif'; g.lineWidth = 20; g.strokeStyle = '#000'; g.strokeText(T.endH, 540, 230); g.fillStyle = '#ffe14a'; g.fillText(T.endH, 540, 230)
+    g.font = '600 42px "Shippori Mincho B1","Nanum Myeongjo",serif'; const sub = T.endSub(totalFails); const tw = g.measureText(sub).width
     g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(540 - tw / 2 - 26, 925, tw + 52, 76); g.fillStyle = '#fff'; g.fillText(sub, 540, 964)
     g.font = '26px sans-serif'; g.fillStyle = '#d8c9b0'; g.fillText('tom3games.github.io/rope-rescue', 540, 1040)
   }
@@ -856,7 +870,7 @@
   $('bStBack').onclick = () => { click(); show('title') }
   $('bHow').onclick = () => { click(); show('how') }
   $('bHowClose').onclick = () => { click(); show('title') }
-  $('bLang').onclick = () => { click(); lang = lang === 'ja' ? 'en' : 'ja'; store.set('roper_lang', lang); applyLang() }
+  bindLangMenu(l => { click(); lang = l; store.set('roper_lang', lang); applyLang() })
   $('bRestart').onclick = () => { click(); load(lvIdx) }
   $('bMenu').onclick = () => { click(); applyLang(); show('title') }
   $('bNext').onclick = () => {
